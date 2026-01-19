@@ -5,17 +5,21 @@ import { useRouter } from "next/navigation";
 import { useAuth } from "../../lib/useAuth";
 import { getMyClub, Club } from "../../lib/api";
 
+// Google Fonts - Bebas Neue (제목용) & Inter (본문용)
+const fontStyles = `
+  @import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;700;900&display=swap');
+  body { font-family: 'Inter', sans-serif; }
+  .font-bebas { font-family: 'Bebas Neue', sans-serif; }
+`;
+
 export default function MainPage() {
   const router = useRouter();
   const { user, loading, logout } = useAuth();
   const [club, setClub] = useState<Club | null>(null);
   const [clubLoading, setClubLoading] = useState(true);
-  const [clubError, setClubError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!loading && !user) {
-      router.push("/");
-    }
+    if (!loading && !user) router.push("/");
   }, [user, loading, router]);
 
   useEffect(() => {
@@ -24,109 +28,139 @@ export default function MainPage() {
         setClubLoading(false);
         return;
       }
-
-      setClubLoading(true);
-      setClubError(null);
-
       try {
         const clubData = await getMyClub();
         setClub(clubData);
       } catch (err) {
-        setClubError(err instanceof Error ? err.message : "클럽 정보를 불러오는데 실패했습니다.");
+        console.error(err);
       } finally {
         setClubLoading(false);
       }
     };
-
     loadClub();
   }, [user]);
 
-  const handleLogout = () => {
-    logout();
-    router.push("/");
-  };
-
-  if (loading) {
+  if (loading || !user) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-gray-50">
-        <div className="text-center">
-          <div className="text-gray-600">로딩 중...</div>
-        </div>
+      <div className="min-h-screen bg-zinc-950 flex items-center justify-center">
+        <div className="animate-pulse text-emerald-500 font-bebas text-4xl tracking-widest">LOADING...</div>
       </div>
     );
   }
 
-  if (!user) {
-    return null;
-  }
-
   return (
-    <div className="min-h-screen bg-gray-50 px-4 py-8">
-      <div className="max-w-4xl mx-auto">
-        <div className="bg-white rounded-lg shadow-md p-8">
-          <div className="flex justify-between items-center mb-6">
-            <h1 className="text-3xl font-bold text-gray-900">Main</h1>
-            <button
-              onClick={handleLogout}
-              className="px-4 py-2 bg-red-600 text-white rounded-md font-medium hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-2 transition-colors">
-              로그아웃
-            </button>
+    <div className="min-h-screen bg-zinc-50 text-zinc-900 selection:bg-emerald-200">
+      <style>{fontStyles}</style>
+
+      {/* --- 네비게이션 --- */}
+      <nav className="sticky top-0 z-50 bg-white/80 backdrop-blur-md border-b border-zinc-200 px-6 py-4">
+        <div className="max-w-6xl mx-auto flex justify-between items-center">
+          <h1 className="font-bebas text-3xl tracking-tighter text-emerald-600 select-none">KICK-OFF</h1>
+          <button onClick={() => logout()} className="text-sm font-bold text-zinc-500 hover:text-red-500 transition-colors">
+            로그아웃
+          </button>
+        </div>
+      </nav>
+
+      <main className="max-w-6xl mx-auto px-6 py-10">
+        {/* --- 히어로 섹션 (환영 문구) --- */}
+        <section className="mb-12">
+          <p className="text-emerald-600 font-bold mb-1">Welcome back!</p>
+          <h2 className="text-4xl md:text-5xl font-black tracking-tight flex items-center gap-2">
+            안녕하세요, <span className="text-zinc-800">{user.name}</span>님! ⚽️
+          </h2>
+        </section>
+
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+          {/* --- 왼쪽: 내 프로필 카드 (FIFA 카드 스타일 인용) --- */}
+          <div className="lg:col-span-1">
+            <div className="bg-zinc-900 rounded-3xl p-8 text-white shadow-2xl relative overflow-hidden group">
+              {/* 배경 장식 */}
+              <div className="absolute top-0 right-0 -mr-16 -mt-16 w-48 h-48 bg-emerald-500/20 rounded-full blur-3xl group-hover:bg-emerald-500/30 transition-all"></div>
+
+              <div className="relative z-10">
+                <div className="w-20 h-20 bg-emerald-500 rounded-2xl flex items-center justify-center text-3xl font-black mb-6 shadow-lg rotate-3 group-hover:rotate-0 transition-transform">
+                  {user.name?.[0]}
+                </div>
+
+                <h3 className="font-bebas text-4xl tracking-wide mb-1">{user.name}</h3>
+                <p className="text-zinc-400 text-sm mb-6">{user.email}</p>
+
+                <div className="space-y-4 border-t border-zinc-800 pt-6">
+                  <div className="flex justify-between items-center">
+                    <span className="text-zinc-500 text-xs font-bold uppercase tracking-widest">Role</span>
+                    <span className="bg-emerald-500/10 text-emerald-400 px-3 py-1 rounded-full text-xs font-bold">{user.onboarding_type === "owner" ? "CLUB OWNER" : "MEMBER"}</span>
+                  </div>
+                  <div className="flex justify-between items-center">
+                    <span className="text-zinc-500 text-xs font-bold uppercase tracking-widest">Joined</span>
+                    <span className="text-sm font-medium">{new Date(user.created_at).toLocaleDateString()}</span>
+                  </div>
+                </div>
+              </div>
+            </div>
           </div>
 
-          <div className="space-y-4">
-            <div className="p-4 bg-gray-50 rounded-md">
-              <p className="text-sm text-gray-600">이메일</p>
-              <p className="text-lg font-medium text-gray-900">{user.email}</p>
-            </div>
-            <div className="p-4 bg-gray-50 rounded-md">
-              <p className="text-sm text-gray-600">이름</p>
-              <p className="text-lg font-medium text-gray-900">{user.name}</p>
-            </div>
-            <div className="p-4 bg-gray-50 rounded-md">
-              <p className="text-sm text-gray-600">가입 유형</p>
-              <p className="text-lg font-medium text-gray-900">
-                {user.onboarding_type === "owner" ? "클럽 운영자" : "멤버"}
-              </p>
+          {/* --- 오른쪽: 클럽 상태 및 액션 --- */}
+          <div className="lg:col-span-2 space-y-8">
+            {/* 클럽 정보 카드 */}
+            <div className="bg-white border border-zinc-200 rounded-3xl p-8 shadow-sm hover:shadow-md transition-shadow">
+              <div className="flex items-start justify-between mb-8">
+                <div>
+                  <h4 className="text-zinc-400 text-xs font-black uppercase tracking-widest mb-2">My Football Club</h4>
+                  {clubLoading ? (
+                    <div className="h-10 w-48 bg-zinc-100 animate-pulse rounded-lg" />
+                  ) : club ? (
+                    <h5 className="text-3xl font-black text-zinc-900">{club.name}</h5>
+                  ) : (
+                    <h5 className="text-2xl font-bold text-zinc-300">소속된 클럽이 없습니다.</h5>
+                  )}
+                </div>
+                <div className="p-3 bg-zinc-50 rounded-2xl">
+                  <svg className="w-8 h-8 text-zinc-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth="1.5"
+                      d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"
+                    />
+                  </svg>
+                </div>
+              </div>
+
+              {club?.description && <p className="text-zinc-600 mb-8 leading-relaxed">{club.description}</p>}
+
+              {/* 액션 버튼 */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {user.onboarding_type === "owner" && !club ? (
+                  <button
+                    onClick={() => router.push("/club/create")}
+                    className="w-full py-4 bg-emerald-500 hover:bg-emerald-600 text-white rounded-2xl font-bold transition-all transform hover:-translate-y-1 shadow-lg shadow-emerald-200">
+                    새로운 클럽 창설하기
+                  </button>
+                ) : (
+                  <button className="w-full py-4 bg-zinc-900 hover:bg-zinc-800 text-white rounded-2xl font-bold transition-all">클럽 관리 페이지로 이동</button>
+                )}
+                <button className="w-full py-4 bg-white border border-zinc-200 hover:bg-zinc-50 text-zinc-900 rounded-2xl font-bold transition-all">경기 일정 확인하기</button>
+              </div>
             </div>
 
-            {user.onboarding_type === "owner" && (
-              <div className="p-4 bg-blue-50 rounded-md border border-blue-200">
-                {clubLoading ? (
-                  <p className="text-sm text-gray-600">클럽 정보를 불러오는 중...</p>
-                ) : clubError ? (
-                  <div>
-                    <p className="text-sm text-red-600 mb-2">{clubError}</p>
-                    {!club && (
-                      <button
-                        onClick={() => router.push("/club/create")}
-                        className="px-4 py-2 bg-blue-600 text-white rounded-md text-sm font-medium hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 transition-colors">
-                        클럽 생성하기
-                      </button>
-                    )}
-                  </div>
-                ) : club ? (
-                  <div>
-                    <p className="text-sm text-gray-600 mb-1">내가 운영 중인 클럽</p>
-                    <p className="text-xl font-bold text-gray-900">{club.name}</p>
-                    {club.description && (
-                      <p className="text-sm text-gray-600 mt-2">{club.description}</p>
-                    )}
-                  </div>
-                ) : (
-                  <div>
-                    <p className="text-sm text-gray-600 mb-2">운영 중인 클럽이 없습니다.</p>
-                    <button
-                      onClick={() => router.push("/club/create")}
-                      className="px-4 py-2 bg-blue-600 text-white rounded-md text-sm font-medium hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 transition-colors">
-                      클럽 생성하기
-                    </button>
-                  </div>
-                )}
-              </div>
-            )}
+            {/* 숏컷/안내 섹션 */}
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+              {[
+                { label: "멤버 모집", icon: "📢" },
+                { label: "전적 확인", icon: "📊" },
+                { label: "회비 관리", icon: "💰" },
+                { label: "커뮤니티", icon: "💬" },
+              ].map((item, idx) => (
+                <div key={idx} className="bg-zinc-100/50 p-4 rounded-2xl text-center hover:bg-emerald-50 transition-colors cursor-pointer group">
+                  <div className="text-2xl mb-2 group-hover:scale-110 transition-transform">{item.icon}</div>
+                  <span className="text-sm font-bold text-zinc-600 group-hover:text-emerald-600">{item.label}</span>
+                </div>
+              ))}
+            </div>
           </div>
         </div>
-      </div>
+      </main>
     </div>
   );
 }

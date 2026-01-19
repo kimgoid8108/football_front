@@ -11,6 +11,7 @@ export default function CreateClubPage() {
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [watermarkUrl, setWatermarkUrl] = useState("");
+  const [foundedAt, setFoundedAt] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [checkingClub, setCheckingClub] = useState(true);
 
@@ -56,6 +57,7 @@ export default function CreateClubPage() {
         name,
         description: description || undefined,
         watermark_url: watermarkUrl || undefined,
+        founded_at: foundedAt || undefined,
       };
 
       await createClub(formData);
@@ -116,6 +118,20 @@ export default function CreateClubPage() {
                 rows={4}
                 className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 disabled:bg-gray-100 disabled:cursor-not-allowed"
                 placeholder="클럽에 대한 설명을 입력하세요"
+              />
+            </div>
+
+            <div>
+              <label htmlFor="foundedAt" className="block text-sm font-medium text-gray-700 mb-1">
+                창립일
+              </label>
+              <input
+                id="foundedAt"
+                type="date"
+                value={foundedAt}
+                onChange={(e) => setFoundedAt(e.target.value)}
+                disabled={isSubmitting}
+                className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 disabled:bg-gray-100 disabled:cursor-not-allowed"
               />
             </div>
 

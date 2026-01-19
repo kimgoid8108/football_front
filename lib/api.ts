@@ -22,6 +22,7 @@ export interface User {
   name: string;
   age: number;
   onboarding_type: "owner" | "member";
+  created_at: string;
 }
 
 function getToken(): string | null {
@@ -112,6 +113,7 @@ export interface CreateClubRequest {
   name: string;
   description?: string;
   watermark_url?: string;
+  founded_at?: string;
 }
 
 // getMyClub 함수에서 500 에러가 나는 이슈는 백엔드 이슈일 수 있지만, 프론트엔드에서 좀 더 견고하게 처리하고 로깅을 추가하여 문제가 어디서 발생하는지 확인할 수 있게 개선합니다.
