@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "../../lib/useAuth";
-import { getMyClub, Club } from "../../lib/api";
+import { getMyClub, getMatches, Club, Match } from "../../lib/api";
 
 // Google Fonts - Bebas Neue (제목용) & Inter (본문용)
 const fontStyles = `
@@ -17,6 +17,7 @@ export default function MainPage() {
   const { user, loading, logout } = useAuth();
   const [club, setClub] = useState<Club | null>(null);
   const [clubLoading, setClubLoading] = useState(true);
+  const [upcomingMatch, setUpcomingMatch] = useState<Match | null>(null);
 
   useEffect(() => {
     if (!loading && !user) router.push("/");
@@ -29,8 +30,32 @@ export default function MainPage() {
         return;
       }
       try {
+        console.log('[MainPage] 클럽 로드 시작:', {
+          userId: user.id,
+          onboardingType: user.onboarding_type,
+        });
         const clubData = await getMyClub();
+        console.log('[MainPage] 클럽 로드 완료:', {
+          hasClub: !!clubData,
+          clubId: clubData?.id,
+          clubName: clubData?.name,
+        });
         setClub(clubData);
+
+        // 클럽이 있으면 다가오는 경기 로드
+        if (clubData) {
+          try {
+            const matches = await getMatches(clubData.id);
+            const now = new Date();
+            // 현재 날짜 이후의 경기 중 가장 가까운 경기 찾기
+            const upcoming = matches
+              .filter((match) => new Date(match.match_date) >= now)
+              .sort((a, b) => new Date(a.match_date).getTime() - new Date(b.match_date).getTime())[0];
+            setUpcomingMatch(upcoming || null);
+          } catch (err) {
+            console.error("경기 정보 로드 실패:", err);
+          }
+        }
       } catch (err) {
         console.error(err);
       } finally {
@@ -73,7 +98,7 @@ export default function MainPage() {
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
           {/* --- 왼쪽: 내 프로필 카드 (FIFA 카드 스타일 인용) --- */}
-          <div className="lg:col-span-1">
+          <div className="lg:col-span-1 space-y-8">
             <div className="bg-zinc-900 rounded-3xl p-8 text-white shadow-2xl relative overflow-hidden group">
               {/* 배경 장식 */}
               <div className="absolute top-0 right-0 -mr-16 -mt-16 w-48 h-48 bg-emerald-500/20 rounded-full blur-3xl group-hover:bg-emerald-500/30 transition-all"></div>
@@ -98,6 +123,49 @@ export default function MainPage() {
                 </div>
               </div>
             </div>
+
+            {/* 다가오는 경기 카드 */}
+            {club && upcomingMatch && (
+              <div className="bg-gradient-to-br from-emerald-50 to-cyan-50 border border-emerald-200 rounded-3xl p-6 shadow-sm hover:shadow-md transition-shadow">
+                <div className="flex items-start justify-between mb-4">
+                  <div className="flex items-center gap-3">
+                    <div className="w-12 h-12 bg-emerald-500 rounded-xl flex items-center justify-center text-white text-xl font-black">
+                      ⚽
+                    </div>
+                    <div>
+                      <h4 className="text-emerald-600 text-xs font-black uppercase tracking-widest mb-1">다가오는 경기</h4>
+                      <h5 className="text-xl font-black text-zinc-900">
+                        {new Date(upcomingMatch.match_date).toLocaleDateString("ko-KR", {
+                          year: "numeric",
+                          month: "long",
+                          day: "numeric",
+                        })}
+                      </h5>
+                    </div>
+                  </div>
+                </div>
+                <div className="space-y-2 mb-4">
+                  <p className="text-sm text-zinc-600">
+                    <span className="font-bold">시간:</span>{" "}
+                    {new Date(upcomingMatch.match_date).toLocaleTimeString("ko-KR", {
+                      hour: "2-digit",
+                      minute: "2-digit",
+                    })}
+                  </p>
+                  {upcomingMatch.location && (
+                    <p className="text-sm text-zinc-600">
+                      <span className="font-bold">장소:</span> {upcomingMatch.location}
+                    </p>
+                  )}
+                  {upcomingMatch.description && <p className="text-sm text-zinc-600">{upcomingMatch.description}</p>}
+                </div>
+                <button
+                  onClick={() => router.push("/matches")}
+                  className="w-full py-2 bg-emerald-500 hover:bg-emerald-600 text-white rounded-xl font-bold transition-all text-sm">
+                  전체 일정 보기 →
+                </button>
+              </div>
+            )}
           </div>
 
           {/* --- 오른쪽: 클럽 상태 및 액션 --- */}
@@ -137,26 +205,40 @@ export default function MainPage() {
                     className="w-full py-4 bg-emerald-500 hover:bg-emerald-600 text-white rounded-2xl font-bold transition-all transform hover:-translate-y-1 shadow-lg shadow-emerald-200">
                     새로운 클럽 창설하기
                   </button>
-                ) : (
-                  <button className="w-full py-4 bg-zinc-900 hover:bg-zinc-800 text-white rounded-2xl font-bold transition-all">클럽 관리 페이지로 이동</button>
-                )}
-                <button className="w-full py-4 bg-white border border-zinc-200 hover:bg-zinc-50 text-zinc-900 rounded-2xl font-bold transition-all">경기 일정 확인하기</button>
+                ) : user.onboarding_type === "owner" && club ? (
+                  <button
+                    onClick={() => router.push("/club/manage")}
+                    className="w-full py-4 bg-zinc-900 hover:bg-zinc-800 text-white rounded-2xl font-bold transition-all">
+                    클럽 관리 페이지로 이동
+                  </button>
+                ) : null}
+                <button
+                  onClick={() => router.push("/matches")}
+                  className="w-full py-4 bg-white border border-zinc-200 hover:bg-zinc-50 text-zinc-900 rounded-2xl font-bold transition-all">
+                  경기 일정 확인하기
+                </button>
               </div>
             </div>
 
             {/* 숏컷/안내 섹션 */}
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+            <div className={`grid grid-cols-2 ${user.onboarding_type === "owner" ? "md:grid-cols-4" : "md:grid-cols-2"} gap-4`}>
               {[
-                { label: "멤버 모집", icon: "📢" },
-                { label: "전적 확인", icon: "📊" },
-                { label: "회비 관리", icon: "💰" },
-                { label: "커뮤니티", icon: "💬" },
-              ].map((item, idx) => (
-                <div key={idx} className="bg-zinc-100/50 p-4 rounded-2xl text-center hover:bg-emerald-50 transition-colors cursor-pointer group">
-                  <div className="text-2xl mb-2 group-hover:scale-110 transition-transform">{item.icon}</div>
-                  <span className="text-sm font-bold text-zinc-600 group-hover:text-emerald-600">{item.label}</span>
-                </div>
-              ))}
+                { label: "클럽 찾기", icon: "🔍", ownerOnly: false, route: "/clubs/search" },
+                { label: "멤버 모집", icon: "📢", ownerOnly: true, route: null },
+                { label: "전적 확인", icon: "📊", ownerOnly: false, route: null },
+                { label: "회비 관리", icon: "💰", ownerOnly: true, route: null },
+                { label: "커뮤니티", icon: "💬", ownerOnly: false, route: null },
+              ]
+                .filter((item) => !item.ownerOnly || user.onboarding_type === "owner")
+                .map((item, idx) => (
+                  <div
+                    key={idx}
+                    onClick={() => item.route && router.push(item.route)}
+                    className="bg-zinc-100/50 p-4 rounded-2xl text-center hover:bg-emerald-50 transition-colors cursor-pointer group">
+                    <div className="text-2xl mb-2 group-hover:scale-110 transition-transform">{item.icon}</div>
+                    <span className="text-sm font-bold text-zinc-600 group-hover:text-emerald-600">{item.label}</span>
+                  </div>
+                ))}
             </div>
           </div>
         </div>

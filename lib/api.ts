@@ -107,6 +107,7 @@ export interface Club {
   founded_at: string | null;
   admin_user_id: number;
   created_at: string;
+  admin_user?: User;
 }
 
 export interface CreateClubRequest {
@@ -117,9 +118,45 @@ export interface CreateClubRequest {
 }
 
 // getMyClub 함수에서 500 에러가 나는 이슈는 백엔드 이슈일 수 있지만, 프론트엔드에서 좀 더 견고하게 처리하고 로깅을 추가하여 문제가 어디서 발생하는지 확인할 수 있게 개선합니다.
+export async function getAllClubs(): Promise<Club[]> {
+  const response = await fetchWithAuth(`${API_BASE_URL}/clubs`);
+
+  if (!response.ok) {
+    if (response.status === 401) {
+      if (typeof window !== "undefined") {
+        localStorage.removeItem("accessToken");
+      }
+      throw new Error("인증이 만료되었습니다.");
+    }
+    const errorData = await response.json().catch(() => ({}));
+    throw new Error(errorData.message || "클럽 목록을 가져오는데 실패했습니다.");
+  }
+
+  return response.json();
+}
+
 export async function getMyClub(): Promise<Club | null> {
   try {
+    console.log('[API] getMyClub 호출 시작');
     const response = await fetchWithAuth(`${API_BASE_URL}/clubs/my`);
+
+    console.log('[API] getMyClub 응답:', {
+      status: response.status,
+      ok: response.ok,
+      contentType: response.headers.get('content-type'),
+    });
+
+    // 204 No Content 또는 빈 응답 처리
+    if (response.status === 204 || response.status === 200) {
+      const contentType = response.headers.get('content-type');
+      const contentLength = response.headers.get('content-length');
+
+      // 빈 응답 체크
+      if (contentLength === '0' || !contentType?.includes('application/json')) {
+        console.log('[API] getMyClub: 빈 응답 또는 비JSON 응답');
+        return null;
+      }
+    }
 
     // 500 에러 등 서버 내부 에러 처리
     if (!response.ok) {
@@ -144,18 +181,57 @@ export async function getMyClub(): Promise<Club | null> {
       throw new Error(errorMsg);
     }
 
-    const data = await response.json();
-    // 백엔드가 null, undefined 등 반환할 때 처리
-    if (!data) return null;
-    if (typeof data !== "object" || Array.isArray(data)) return null;
-    // 필수 데이터 체크 추가(실패시 null 반환, 혹은 적절히 error 처리)
-    if (!("id" in data) || !("name" in data)) return null;
+    // 응답 본문이 비어있는지 확인
+    const text = await response.text();
+    if (!text || text.trim() === '') {
+      console.log('[API] getMyClub: 빈 응답 본문');
+      return null;
+    }
+
+    let data;
+    try {
+      data = JSON.parse(text);
+    } catch (parseError) {
+      console.error('[API] getMyClub: JSON 파싱 실패:', parseError, 'Response text:', text);
+      return null;
+    }
+
+    console.log('[API] getMyClub 데이터:', {
+      data,
+      isNull: !data,
+      isObject: typeof data === "object" && !Array.isArray(data),
+      hasId: data && "id" in data,
+      hasName: data && "name" in data,
+    });
+
+    // 백엔드가 null을 반환하는 경우 (일관된 형식)
+    if (!data || data === null) {
+      console.log('[API] getMyClub: 클럽 없음 (null)');
+      return null;
+    }
+
+    // 백엔드가 객체를 반환하는 경우 유효성 검사
+    if (typeof data !== "object" || Array.isArray(data)) {
+      console.log('[API] getMyClub: 잘못된 데이터 형식');
+      return null;
+    }
+
+    // 필수 데이터 체크 (실패시 null 반환)
+    if (!("id" in data) || !("name" in data)) {
+      console.log('[API] getMyClub: 필수 필드 없음');
+      return null;
+    }
+
+    console.log('[API] getMyClub 성공:', { id: data.id, name: data.name });
     return data;
   } catch (e: any) {
-    // 개발환경에서는 에러 디버깅 로깅 추가
-    if (process.env.NODE_ENV !== "production") {
-      console.error("[getMyClub] Unexpected error:", e);
+    // JSON 파싱 에러는 null 반환 (클럽이 없는 것으로 처리)
+    if (e instanceof SyntaxError && e.message.includes('JSON')) {
+      console.log('[API] getMyClub: JSON 파싱 에러, 클럽 없음으로 처리');
+      return null;
     }
+    // 개발환경에서는 에러 디버깅 로깅 추가
+    console.error("[getMyClub] Unexpected error:", e);
     // 사용자에겐 null을 반환하거나 에러를 throw
     throw new Error(e?.message || "클럽 정보를 가져오는데 실패했습니다.");
   }
@@ -176,6 +252,287 @@ export async function createClub(data: CreateClubRequest): Promise<Club> {
     }
     const errorData = await response.json().catch(() => ({}));
     throw new Error(errorData.message || "클럽 생성에 실패했습니다.");
+  }
+
+  return response.json();
+}
+
+// 클럽 멤버 관련 타입 및 함수
+export interface ClubMember {
+  id: number;
+  club_id: number;
+  user_id: number;
+  role: "admin" | "member";
+  status: "active" | "left";
+  joined_at: string | null;
+  user: User;
+}
+
+export async function getClubMembers(clubId: number): Promise<ClubMember[]> {
+  const response = await fetchWithAuth(`${API_BASE_URL}/club-members?clubId=${clubId}`);
+
+  if (!response.ok) {
+    if (response.status === 401) {
+      if (typeof window !== "undefined") {
+        localStorage.removeItem("accessToken");
+      }
+      throw new Error("인증이 만료되었습니다.");
+    }
+    const errorData = await response.json().catch(() => ({}));
+    throw new Error(errorData.message || "멤버 정보를 가져오는데 실패했습니다.");
+  }
+
+  return response.json();
+}
+
+// 가입 요청 관련 타입 및 함수
+export interface JoinRequest {
+  id: number;
+  club_id: number;
+  user_id: number;
+  status: "pending" | "approved" | "rejected";
+  requested_at: string | null;
+  responded_at: string | null;
+  user: User;
+}
+
+export async function getJoinRequests(clubId?: number, userId?: number): Promise<JoinRequest[]> {
+  let url = `${API_BASE_URL}/join-requests`;
+  if (clubId) {
+    url += `?clubId=${clubId}`;
+  } else if (userId) {
+    url += `?userId=${userId}`;
+  }
+
+  const response = await fetchWithAuth(url);
+
+  if (!response.ok) {
+    if (response.status === 401) {
+      if (typeof window !== "undefined") {
+        localStorage.removeItem("accessToken");
+      }
+      throw new Error("인증이 만료되었습니다.");
+    }
+    const errorData = await response.json().catch(() => ({}));
+    throw new Error(errorData.message || "가입 요청 정보를 가져오는데 실패했습니다.");
+  }
+
+  return response.json();
+}
+
+export interface CreateJoinRequestRequest {
+  club_id: number;
+  user_id: number;
+  status?: "pending" | "approved" | "rejected";
+}
+
+export async function createJoinRequest(data: CreateJoinRequestRequest): Promise<JoinRequest> {
+  const response = await fetchWithAuth(`${API_BASE_URL}/join-requests`, {
+    method: "POST",
+    body: JSON.stringify(data),
+  });
+
+  if (!response.ok) {
+    if (response.status === 401) {
+      if (typeof window !== "undefined") {
+        localStorage.removeItem("accessToken");
+      }
+      throw new Error("인증이 만료되었습니다.");
+    }
+    const errorData = await response.json().catch(() => ({}));
+    throw new Error(errorData.message || "가입 요청에 실패했습니다.");
+  }
+
+  return response.json();
+}
+
+export async function approveJoinRequest(requestId: number): Promise<JoinRequest> {
+  const response = await fetchWithAuth(`${API_BASE_URL}/join-requests/${requestId}/approve`, {
+    method: "PATCH",
+  });
+
+  if (!response.ok) {
+    if (response.status === 401) {
+      if (typeof window !== "undefined") {
+        localStorage.removeItem("accessToken");
+      }
+      throw new Error("인증이 만료되었습니다.");
+    }
+    const errorData = await response.json().catch(() => ({}));
+    throw new Error(errorData.message || "가입 요청 승인에 실패했습니다.");
+  }
+
+  return response.json();
+}
+
+export async function rejectJoinRequest(requestId: number): Promise<JoinRequest> {
+  const response = await fetchWithAuth(`${API_BASE_URL}/join-requests/${requestId}/reject`, {
+    method: "PATCH",
+  });
+
+  if (!response.ok) {
+    if (response.status === 401) {
+      if (typeof window !== "undefined") {
+        localStorage.removeItem("accessToken");
+      }
+      throw new Error("인증이 만료되었습니다.");
+    }
+    const errorData = await response.json().catch(() => ({}));
+    throw new Error(errorData.message || "가입 요청 거절에 실패했습니다.");
+  }
+
+  return response.json();
+}
+
+// 경기 관련 타입 및 함수
+export interface Match {
+  id: number;
+  club_id: number;
+  match_date: string;
+  location: string | null;
+  description: string | null;
+  created_by: number | null;
+  created_at: string | null;
+  club?: Club;
+  created_by_user?: User;
+  match_attendance?: MatchAttendance[];
+}
+
+export interface CreateMatchRequest {
+  club_id: number;
+  match_date: string;
+  location?: string;
+  description?: string;
+  created_by?: number;
+}
+
+export async function getMatches(clubId: number): Promise<Match[]> {
+  const response = await fetchWithAuth(`${API_BASE_URL}/matches?clubId=${clubId}`);
+
+  if (!response.ok) {
+    if (response.status === 401) {
+      if (typeof window !== "undefined") {
+        localStorage.removeItem("accessToken");
+      }
+      throw new Error("인증이 만료되었습니다.");
+    }
+    const errorData = await response.json().catch(() => ({}));
+    throw new Error(errorData.message || "경기 정보를 가져오는데 실패했습니다.");
+  }
+
+  return response.json();
+}
+
+export async function createMatch(data: CreateMatchRequest): Promise<Match> {
+  const response = await fetchWithAuth(`${API_BASE_URL}/matches`, {
+    method: "POST",
+    body: JSON.stringify(data),
+  });
+
+  if (!response.ok) {
+    if (response.status === 401) {
+      if (typeof window !== "undefined") {
+        localStorage.removeItem("accessToken");
+      }
+      throw new Error("인증이 만료되었습니다.");
+    }
+    const errorData = await response.json().catch(() => ({}));
+    throw new Error(errorData.message || "경기 생성에 실패했습니다.");
+  }
+
+  return response.json();
+}
+
+export async function deleteMatch(matchId: number): Promise<void> {
+  const response = await fetchWithAuth(`${API_BASE_URL}/matches/${matchId}`, {
+    method: "DELETE",
+  });
+
+  if (!response.ok) {
+    if (response.status === 401) {
+      if (typeof window !== "undefined") {
+        localStorage.removeItem("accessToken");
+      }
+      throw new Error("인증이 만료되었습니다.");
+    }
+    const errorData = await response.json().catch(() => ({}));
+    throw new Error(errorData.message || "경기 삭제에 실패했습니다.");
+  }
+}
+
+// 경기 참석 관련 타입 및 함수
+export interface MatchAttendance {
+  id: number;
+  match_id: number;
+  user_id: number;
+  status: "yes" | "no" | "undecided";
+  undated_at: string | null;
+  user?: User;
+  match?: Match;
+}
+
+export interface CreateMatchAttendanceRequest {
+  match_id: number;
+  user_id: number;
+  status?: "yes" | "no" | "undecided";
+}
+
+export interface UpdateMatchAttendanceRequest {
+  status: "yes" | "no" | "undecided";
+}
+
+export async function getMatchAttendances(matchId: number): Promise<MatchAttendance[]> {
+  const response = await fetchWithAuth(`${API_BASE_URL}/match-attendance?matchId=${matchId}`);
+
+  if (!response.ok) {
+    if (response.status === 401) {
+      if (typeof window !== "undefined") {
+        localStorage.removeItem("accessToken");
+      }
+      throw new Error("인증이 만료되었습니다.");
+    }
+    const errorData = await response.json().catch(() => ({}));
+    throw new Error(errorData.message || "참석 정보를 가져오는데 실패했습니다.");
+  }
+
+  return response.json();
+}
+
+export async function createMatchAttendance(data: CreateMatchAttendanceRequest): Promise<MatchAttendance> {
+  const response = await fetchWithAuth(`${API_BASE_URL}/match-attendance`, {
+    method: "POST",
+    body: JSON.stringify(data),
+  });
+
+  if (!response.ok) {
+    if (response.status === 401) {
+      if (typeof window !== "undefined") {
+        localStorage.removeItem("accessToken");
+      }
+      throw new Error("인증이 만료되었습니다.");
+    }
+    const errorData = await response.json().catch(() => ({}));
+    throw new Error(errorData.message || "참석 투표에 실패했습니다.");
+  }
+
+  return response.json();
+}
+
+export async function updateMatchAttendance(attendanceId: number, data: UpdateMatchAttendanceRequest): Promise<MatchAttendance> {
+  const response = await fetchWithAuth(`${API_BASE_URL}/match-attendance/${attendanceId}`, {
+    method: "PATCH",
+    body: JSON.stringify(data),
+  });
+
+  if (!response.ok) {
+    if (response.status === 401) {
+      if (typeof window !== "undefined") {
+        localStorage.removeItem("accessToken");
+      }
+      throw new Error("인증이 만료되었습니다.");
+    }
+    const errorData = await response.json().catch(() => ({}));
+    throw new Error(errorData.message || "참석 투표 수정에 실패했습니다.");
   }
 
   return response.json();
