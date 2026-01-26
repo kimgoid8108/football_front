@@ -223,13 +223,23 @@ export default function MainPage() {
             {/* 숏컷/안내 섹션 */}
             <div className={`grid grid-cols-2 ${user.onboarding_type === "owner" ? "md:grid-cols-4" : "md:grid-cols-2"} gap-4`}>
               {[
-                { label: "클럽 찾기", icon: "🔍", ownerOnly: false, route: "/clubs/search" },
-                { label: "멤버 모집", icon: "📢", ownerOnly: true, route: null },
-                { label: "전적 확인", icon: "📊", ownerOnly: false, route: null },
-                { label: "회비 관리", icon: "💰", ownerOnly: true, route: null },
-                { label: "커뮤니티", icon: "💬", ownerOnly: false, route: null },
+                { label: "클럽 찾기", icon: "🔍", ownerOnly: false, hideForOwner: true, route: "/clubs/search" },
+                { label: "멤버 모집", icon: "📢", ownerOnly: true, hideForOwner: false, route: null },
+                { label: "전적 확인", icon: "📊", ownerOnly: false, hideForOwner: false, route: null },
+                { label: "회비 관리", icon: "💰", ownerOnly: true, hideForOwner: false, route: null },
+                { label: "커뮤니티", icon: "💬", ownerOnly: false, hideForOwner: false, route: null },
               ]
-                .filter((item) => !item.ownerOnly || user.onboarding_type === "owner")
+                .filter((item) => {
+                  // "클럽 찾기" hideForOwner === true 이면 owner에게 안보이게
+                  if (item.hideForOwner && user.onboarding_type === "owner") {
+                    return false;
+                  }
+                  // 기존 ownerOnly 필터 (ownerOnly가 true면 owner만 볼 수 있음)
+                  if (item.ownerOnly && user.onboarding_type !== "owner") {
+                    return false;
+                  }
+                  return true;
+                })
                 .map((item, idx) => (
                   <div
                     key={idx}
