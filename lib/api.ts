@@ -114,6 +114,7 @@ export interface CreateClubRequest {
   name: string;
   description?: string;
   watermark_url?: string;
+  watermarkFile?: File;
   founded_at?: string;
 }
 
@@ -238,9 +239,51 @@ export async function getMyClub(): Promise<Club | null> {
 }
 
 export async function createClub(data: CreateClubRequest): Promise<Club> {
-  const response = await fetchWithAuth(`${API_BASE_URL}/clubs`, {
+  const token = getToken();
+  const headers = new Headers();
+
+  if (token) {
+    headers.set("Authorization", `Bearer ${token}`);
+  }
+
+  let body: FormData | string;
+  let contentType: string;
+
+  // 이미지 파일이 있으면 FormData 사용
+  if (data.watermarkFile) {
+    const formData = new FormData();
+    formData.append("name", data.name);
+    if (data.description) {
+      formData.append("description", data.description);
+    }
+    formData.append("watermark", data.watermarkFile);
+    if (data.founded_at) {
+      formData.append("founded_at", data.founded_at);
+    }
+    body = formData;
+    // FormData를 사용할 때는 Content-Type을 설정하지 않음 (브라우저가 자동으로 boundary 설정)
+  } else {
+    // 이미지 파일이 없으면 기존처럼 JSON 사용
+    const jsonData: any = {
+      name: data.name,
+    };
+    if (data.description) {
+      jsonData.description = data.description;
+    }
+    if (data.watermark_url) {
+      jsonData.watermark_url = data.watermark_url;
+    }
+    if (data.founded_at) {
+      jsonData.founded_at = data.founded_at;
+    }
+    body = JSON.stringify(jsonData);
+    headers.set("Content-Type", "application/json");
+  }
+
+  const response = await fetch(`${API_BASE_URL}/clubs`, {
     method: "POST",
-    body: JSON.stringify(data),
+    headers,
+    body,
   });
 
   if (!response.ok) {

@@ -81,7 +81,10 @@ export default function MainPage() {
       <nav className="sticky top-0 z-50 bg-white/80 backdrop-blur-md border-b border-zinc-200 px-6 py-4">
         <div className="max-w-6xl mx-auto flex justify-between items-center">
           <h1 className="font-bebas text-3xl tracking-tighter text-emerald-600 select-none">KICK-OFF</h1>
-          <button onClick={() => logout()} className="text-sm font-bold text-zinc-500 hover:text-red-500 transition-colors">
+          <button
+            onClick={() => logout()}
+            className="text-sm font-bold text-zinc-500 hover:text-red-500 transition-colors"
+          >
             로그아웃
           </button>
         </div>
@@ -102,19 +105,18 @@ export default function MainPage() {
             <div className="bg-zinc-900 rounded-3xl p-8 text-white shadow-2xl relative overflow-hidden group">
               {/* 배경 장식 */}
               <div className="absolute top-0 right-0 -mr-16 -mt-16 w-48 h-48 bg-emerald-500/20 rounded-full blur-3xl group-hover:bg-emerald-500/30 transition-all"></div>
-
               <div className="relative z-10">
                 <div className="w-20 h-20 bg-emerald-500 rounded-2xl flex items-center justify-center text-3xl font-black mb-6 shadow-lg rotate-3 group-hover:rotate-0 transition-transform">
                   {user.name?.[0]}
                 </div>
-
                 <h3 className="font-bebas text-4xl tracking-wide mb-1">{user.name}</h3>
                 <p className="text-zinc-400 text-sm mb-6">{user.email}</p>
-
                 <div className="space-y-4 border-t border-zinc-800 pt-6">
                   <div className="flex justify-between items-center">
                     <span className="text-zinc-500 text-xs font-bold uppercase tracking-widest">Role</span>
-                    <span className="bg-emerald-500/10 text-emerald-400 px-3 py-1 rounded-full text-xs font-bold">{user.onboarding_type === "owner" ? "CLUB OWNER" : "MEMBER"}</span>
+                    <span className="bg-emerald-500/10 text-emerald-400 px-3 py-1 rounded-full text-xs font-bold">
+                      {user.onboarding_type === "owner" ? "CLUB OWNER" : "MEMBER"}
+                    </span>
                   </div>
                   <div className="flex justify-between items-center">
                     <span className="text-zinc-500 text-xs font-bold uppercase tracking-widest">Joined</span>
@@ -157,11 +159,14 @@ export default function MainPage() {
                       <span className="font-bold">장소:</span> {upcomingMatch.location}
                     </p>
                   )}
-                  {upcomingMatch.description && <p className="text-sm text-zinc-600">{upcomingMatch.description}</p>}
+                  {upcomingMatch.description && (
+                    <p className="text-sm text-zinc-600">{upcomingMatch.description}</p>
+                  )}
                 </div>
                 <button
                   onClick={() => router.push("/matches")}
-                  className="w-full py-2 bg-emerald-500 hover:bg-emerald-600 text-white rounded-xl font-bold transition-all text-sm">
+                  className="w-full py-2 bg-emerald-500 hover:bg-emerald-600 text-white rounded-xl font-bold transition-all text-sm"
+                >
                   전체 일정 보기 →
                 </button>
               </div>
@@ -195,60 +200,65 @@ export default function MainPage() {
                 </div>
               </div>
 
-              {club?.description && <p className="text-zinc-600 mb-8 leading-relaxed">{club.description}</p>}
+              {club?.description && (
+                <p className="text-zinc-600 mb-8 leading-relaxed">{club.description}</p>
+              )}
 
               {/* 액션 버튼 */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {user.onboarding_type === "owner" && !club ? (
                   <button
                     onClick={() => router.push("/club/create")}
-                    className="w-full py-4 bg-emerald-500 hover:bg-emerald-600 text-white rounded-2xl font-bold transition-all transform hover:-translate-y-1 shadow-lg shadow-emerald-200">
+                    className="w-full py-4 bg-emerald-500 hover:bg-emerald-600 text-white rounded-2xl font-bold transition-all transform hover:-translate-y-1 shadow-lg shadow-emerald-200"
+                  >
                     새로운 클럽 창설하기
                   </button>
                 ) : user.onboarding_type === "owner" && club ? (
                   <button
                     onClick={() => router.push("/club/manage")}
-                    className="w-full py-4 bg-zinc-900 hover:bg-zinc-800 text-white rounded-2xl font-bold transition-all">
+                    className="w-full py-4 bg-zinc-900 hover:bg-zinc-800 text-white rounded-2xl font-bold transition-all"
+                  >
                     클럽 관리 페이지로 이동
                   </button>
                 ) : null}
                 <button
                   onClick={() => router.push("/matches")}
-                  className="w-full py-4 bg-white border border-zinc-200 hover:bg-zinc-50 text-zinc-900 rounded-2xl font-bold transition-all">
-                  경기 일정 확인하기
+                  className="w-full py-4 bg-white border border-zinc-200 hover:bg-zinc-50 text-zinc-900 rounded-2xl font-bold transition-all"
+                >
+                  {user.onboarding_type === "owner" ? "경기 일정 추가 및 확인" : "경기 일정 확인하기"}
                 </button>
               </div>
-            </div>
 
-            {/* 숏컷/안내 섹션 */}
-            <div className={`grid grid-cols-2 ${user.onboarding_type === "owner" ? "md:grid-cols-4" : "md:grid-cols-2"} gap-4`}>
-              {[
-                { label: "클럽 찾기", icon: "🔍", ownerOnly: false, hideForOwner: true, route: "/clubs/search" },
-                { label: "멤버 모집", icon: "📢", ownerOnly: true, hideForOwner: false, route: null },
-                { label: "전적 확인", icon: "📊", ownerOnly: false, hideForOwner: false, route: null },
-                { label: "회비 관리", icon: "💰", ownerOnly: true, hideForOwner: false, route: null },
-                { label: "커뮤니티", icon: "💬", ownerOnly: false, hideForOwner: false, route: null },
-              ]
-                .filter((item) => {
-                  // "클럽 찾기" hideForOwner === true 이면 owner에게 안보이게
-                  if (item.hideForOwner && user.onboarding_type === "owner") {
-                    return false;
-                  }
-                  // 기존 ownerOnly 필터 (ownerOnly가 true면 owner만 볼 수 있음)
-                  if (item.ownerOnly && user.onboarding_type !== "owner") {
-                    return false;
-                  }
-                  return true;
-                })
-                .map((item, idx) => (
-                  <div
-                    key={idx}
-                    onClick={() => item.route && router.push(item.route)}
-                    className="bg-zinc-100/50 p-4 rounded-2xl text-center hover:bg-emerald-50 transition-colors cursor-pointer group">
-                    <div className="text-2xl mb-2 group-hover:scale-110 transition-transform">{item.icon}</div>
-                    <span className="text-sm font-bold text-zinc-600 group-hover:text-emerald-600">{item.label}</span>
-                  </div>
-                ))}
+              {/* 숏컷/안내 섹션 */}
+              <div className={`grid grid-cols-2 ${user.onboarding_type === "owner" ? "md:grid-cols-4" : "md:grid-cols-2"} gap-4 justify-center`}>
+                {[
+                  { label: "클럽 찾기", icon: "🔍", ownerOnly: false, hideForOwner: true, route: "/clubs/search" },
+                  { label: "회비 관리(미완)", icon: "💰", ownerOnly: true, hideForOwner: false, route: "/club/manage/fees" },
+                  { label: "공지사항(미완)", icon: "💬", ownerOnly: false, hideForOwner: false, route: "/club/manage/notice"},
+                ]
+                  .filter((item) => {
+                    // "클럽 찾기" hideForOwner === true 이면 owner에게 안보이게
+                    if (item.hideForOwner && user.onboarding_type === "owner") {
+                      return false;
+                    }
+                    // 기존 ownerOnly 필터 (ownerOnly가 true면 owner만 볼 수 있음)
+                    if (item.ownerOnly && user.onboarding_type !== "owner") {
+                      return false;
+                    }
+                    return true;
+                  })
+                  .map((item, idx) => (
+                    <div
+                      key={idx}
+                      onClick={() => item.route && item.route.length > 0 && router.push(item.route)}
+                      className="bg-zinc-100/50 p-4 rounded-2xl text-center hover:bg-emerald-50 transition-colors cursor-pointer group"
+                      style={!item.route || item.route.length === 0 ? { opacity: 0.6, cursor: "not-allowed" } : {}}
+                    >
+                      <div className="text-2xl mb-2 group-hover:scale-110 transition-transform">{item.icon}</div>
+                      <span className="text-sm font-bold text-zinc-600 group-hover:text-emerald-600">{item.label}</span>
+                    </div>
+                  ))}
+              </div>
             </div>
           </div>
         </div>

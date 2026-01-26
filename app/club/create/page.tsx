@@ -10,7 +10,8 @@ export default function CreateClubPage() {
   const { user, loading } = useAuth();
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
-  const [watermarkUrl, setWatermarkUrl] = useState("");
+  const [watermarkFile, setWatermarkFile] = useState<File | null>(null);
+  const [watermarkPreview, setWatermarkPreview] = useState<string | null>(null);
   const [foundedAt, setFoundedAt] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [checkingClub, setCheckingClub] = useState(true);
@@ -48,19 +49,45 @@ export default function CreateClubPage() {
     checkAccess();
   }, [user, loading, router]);
 
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      // 파일 크기 제한 (예: 5MB)
+      if (file.size > 5 * 1024 * 1024) {
+        alert("파일 크기는 5MB 이하여야 합니다.");
+        return;
+      }
+      // 이미지 파일인지 확인
+      if (!file.type.startsWith("image/")) {
+        alert("이미지 파일만 업로드 가능합니다.");
+        return;
+      }
+      setWatermarkFile(file);
+      // 미리보기 생성
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        setWatermarkPreview(reader.result as string);
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
+  const handleRemoveImage = () => {
+    setWatermarkFile(null);
+    setWatermarkPreview(null);
+  };
+
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setIsSubmitting(true);
 
     try {
-      const formData = {
+      await createClub({
         name,
         description: description || undefined,
-        watermark_url: watermarkUrl || undefined,
+        watermarkFile: watermarkFile || undefined,
         founded_at: foundedAt || undefined,
-      };
-
-      await createClub(formData);
+      });
       router.push("/main");
     } catch (err) {
       alert(err instanceof Error ? err.message : "클럽 생성에 실패했습니다.");
@@ -136,18 +163,45 @@ export default function CreateClubPage() {
             </div>
 
             <div>
-              <label htmlFor="watermarkUrl" className="block text-sm font-medium text-gray-700 mb-1">
-                워터마크 URL
+              <label htmlFor="watermarkFile" className="block text-sm font-medium text-gray-700 mb-1">
+                팀 워터마크 이미지
               </label>
-              <input
-                id="watermarkUrl"
-                type="url"
-                value={watermarkUrl}
-                onChange={(e) => setWatermarkUrl(e.target.value)}
-                disabled={isSubmitting}
-                className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 disabled:bg-gray-100 disabled:cursor-not-allowed"
-                placeholder="이미지 URL을 입력해주세요!"
-              />
+              <label className="w-full block">
+                <input
+                  id="watermarkFile"
+                  type="file"
+                  accept="image/*"
+                  onChange={handleFileChange}
+                  disabled={isSubmitting}
+                  className="hidden"
+                />
+                <span
+                  className="inline-block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm bg-white text-center cursor-pointer focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 hover:bg-blue-50 disabled:bg-gray-100 disabled:cursor-not-allowed"
+                  tabIndex={0}
+                  role="button"
+                  aria-disabled={isSubmitting}
+                >
+                  {watermarkFile ? "이미지 변경" : "이미지 선택"}
+                </span>
+              </label>
+              {watermarkPreview && (
+                <div className="mt-4 relative inline-block">
+                  <img
+                    src={watermarkPreview}
+                    alt="워터마크 미리보기"
+                    className="max-w-xs max-h-48 rounded-md border border-gray-300"
+                  />
+                  <button
+                    type="button"
+                    onClick={handleRemoveImage}
+                    disabled={isSubmitting}
+                    className="absolute top-2 right-2 bg-red-500 text-white rounded-full w-6 h-6 flex items-center justify-center text-sm hover:bg-red-600 disabled:bg-gray-400 disabled:cursor-not-allowed"
+                  >
+                    ×
+                  </button>
+                </div>
+              )}
+              <p className="mt-1 text-sm text-gray-500">이미지 파일을 선택하세요 (최대 5MB)</p>
             </div>
 
             <div className="flex gap-4">

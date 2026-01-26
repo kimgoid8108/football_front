@@ -212,7 +212,7 @@ export default function MatchesPage() {
         <style>{fontStyles}</style>
         <div className="text-center">
           <div className="animate-pulse text-emerald-500 font-bebas text-4xl tracking-widest mb-4">LOADING...</div>
-          <p className="text-zinc-500">경기 일정을 불러오는 중...</p>
+          <p className="text-zinc-500">경기 일정을 확인하는 중...</p>
         </div>
       </div>
     );
@@ -339,7 +339,7 @@ export default function MatchesPage() {
                               {/* 참석자 목록 */}
                               {match.match_attendance.filter((a) => a.status === "yes").length > 0 && (
                                 <div>
-                                  <h4 className="text-sm font-bold text-emerald-600 mb-2">✅ 참석 ({counts.yes}명)</h4>
+                                  <h4 className="text-sm font-bold text-emerald-600 mb-2">참석 인원: ({counts.yes}명)</h4>
                                   <div className="flex flex-wrap gap-2">
                                     {match.match_attendance
                                       .filter((a) => a.status === "yes")
@@ -356,7 +356,7 @@ export default function MatchesPage() {
                               {/* 불참자 목록 */}
                               {match.match_attendance.filter((a) => a.status === "no").length > 0 && (
                                 <div>
-                                  <h4 className="text-sm font-bold text-red-600 mb-2">❌ 불참 ({counts.no}명)</h4>
+                                  <h4 className="text-sm font-bold text-red-600 mb-2">불참 인원: ({counts.no}명)</h4>
                                   <div className="flex flex-wrap gap-2">
                                     {match.match_attendance
                                       .filter((a) => a.status === "no")
@@ -373,7 +373,7 @@ export default function MatchesPage() {
                               {/* 미정 목록 */}
                               {match.match_attendance.filter((a) => a.status === "undecided").length > 0 && (
                                 <div>
-                                  <h4 className="text-sm font-bold text-zinc-400 mb-2">⏳ 미정 ({counts.undecided}명)</h4>
+                                  <h4 className="text-sm font-bold text-zinc-400 mb-2"> 미정 인원: ({counts.undecided}명)</h4>
                                   <div className="flex flex-wrap gap-2">
                                     {match.match_attendance
                                       .filter((a) => a.status === "undecided")
