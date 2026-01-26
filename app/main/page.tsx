@@ -78,31 +78,31 @@ export default function MainPage() {
       <style>{fontStyles}</style>
 
       {/* --- 네비게이션 --- */}
-      <nav className="sticky top-0 z-50 bg-white/80 backdrop-blur-md border-b border-zinc-200 px-6 py-4">
+      <nav className="sticky top-0 z-50 bg-white/80 backdrop-blur-md border-b border-zinc-200 px-4 sm:px-6 py-3 sm:py-4">
         <div className="max-w-6xl mx-auto flex justify-between items-center">
-          <h1 className="font-bebas text-3xl tracking-tighter text-emerald-600 select-none">KICK-OFF</h1>
+          <h1 className="font-bebas text-2xl sm:text-3xl tracking-tighter text-emerald-600 select-none">KICK-OFF</h1>
           <button
             onClick={() => logout()}
-            className="text-sm font-bold text-zinc-500 hover:text-red-500 transition-colors"
+            className="text-sm font-bold text-zinc-500 hover:text-red-500 transition-colors min-h-[44px] min-w-[44px] px-2 sm:px-0"
           >
             로그아웃
           </button>
         </div>
       </nav>
 
-      <main className="max-w-6xl mx-auto px-6 py-10">
+      <main className="max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-10">
         {/* --- 히어로 섹션 (환영 문구) --- */}
-        <section className="mb-12">
-          <p className="text-emerald-600 font-bold mb-1">Welcome back!</p>
-          <h2 className="text-4xl md:text-5xl font-black tracking-tight flex items-center gap-2">
+        <section className="mb-8 sm:mb-12">
+          <p className="text-emerald-600 font-bold mb-1 text-sm sm:text-base">Welcome back!</p>
+          <h2 className="text-2xl sm:text-4xl md:text-5xl font-black tracking-tight flex flex-wrap items-center gap-2">
             안녕하세요, <span className="text-zinc-800">{user.name}</span>님! ⚽️
           </h2>
         </section>
 
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 sm:gap-8">
           {/* --- 왼쪽: 내 프로필 카드 (FIFA 카드 스타일 인용) --- */}
-          <div className="lg:col-span-1 space-y-8">
-            <div className="bg-zinc-900 rounded-3xl p-8 text-white shadow-2xl relative overflow-hidden group">
+          <div className="lg:col-span-1 space-y-6 sm:space-y-8">
+            <div className="bg-zinc-900 rounded-2xl sm:rounded-3xl p-6 sm:p-8 text-white shadow-2xl relative overflow-hidden group">
               {/* 배경 장식 */}
               <div className="absolute top-0 right-0 -mr-16 -mt-16 w-48 h-48 bg-emerald-500/20 rounded-full blur-3xl group-hover:bg-emerald-500/30 transition-all"></div>
               <div className="relative z-10">
@@ -165,7 +165,7 @@ export default function MainPage() {
                 </div>
                 <button
                   onClick={() => router.push("/matches")}
-                  className="w-full py-2 bg-emerald-500 hover:bg-emerald-600 text-white rounded-xl font-bold transition-all text-sm"
+                  className="w-full py-3 bg-emerald-500 hover:bg-emerald-600 text-white rounded-xl font-bold transition-all text-sm min-h-[44px]"
                 >
                   전체 일정 보기 →
                 </button>
@@ -176,7 +176,7 @@ export default function MainPage() {
           {/* --- 오른쪽: 클럽 상태 및 액션 --- */}
           <div className="lg:col-span-2 space-y-8">
             {/* 클럽 정보 카드 */}
-            <div className="bg-white border border-zinc-200 rounded-3xl p-8 shadow-sm hover:shadow-md transition-shadow">
+            <div className="bg-white border border-zinc-200 rounded-2xl sm:rounded-3xl p-6 sm:p-8 shadow-sm hover:shadow-md transition-shadow">
               <div className="flex items-start justify-between mb-8">
                 <div>
                   <h4 className="text-zinc-400 text-xs font-black uppercase tracking-widest mb-2">My Football Club</h4>
@@ -205,36 +205,36 @@ export default function MainPage() {
               )}
 
               {/* 액션 버튼 */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4">
                 {user.onboarding_type === "owner" && !club ? (
                   <button
                     onClick={() => router.push("/club/create")}
-                    className="w-full py-4 bg-emerald-500 hover:bg-emerald-600 text-white rounded-2xl font-bold transition-all transform hover:-translate-y-1 shadow-lg shadow-emerald-200"
+                    className="w-full py-3 sm:py-4 bg-emerald-500 hover:bg-emerald-600 text-white rounded-xl sm:rounded-2xl font-bold transition-all transform hover:-translate-y-1 shadow-lg shadow-emerald-200 min-h-[44px] text-sm sm:text-base"
                   >
                     새로운 클럽 창설하기
                   </button>
                 ) : user.onboarding_type === "owner" && club ? (
                   <button
                     onClick={() => router.push("/club/manage")}
-                    className="w-full py-4 bg-zinc-900 hover:bg-zinc-800 text-white rounded-2xl font-bold transition-all"
+                    className="w-full py-3 sm:py-4 bg-zinc-900 hover:bg-zinc-800 text-white rounded-xl sm:rounded-2xl font-bold transition-all min-h-[44px] text-sm sm:text-base"
                   >
                     클럽 관리 페이지로 이동
                   </button>
                 ) : null}
                 <button
                   onClick={() => router.push("/matches")}
-                  className="w-full py-4 bg-white border border-zinc-200 hover:bg-zinc-50 text-zinc-900 rounded-2xl font-bold transition-all"
+                  className="w-full py-3 sm:py-4 bg-white border border-zinc-200 hover:bg-zinc-50 text-zinc-900 rounded-xl sm:rounded-2xl font-bold transition-all min-h-[44px] text-sm sm:text-base"
                 >
                   {user.onboarding_type === "owner" ? "경기 일정 추가 및 확인" : "경기 일정 확인하기"}
                 </button>
               </div>
 
               {/* 숏컷/안내 섹션 */}
-              <div className={`grid grid-cols-2 ${user.onboarding_type === "owner" ? "md:grid-cols-4" : "md:grid-cols-2"} gap-4 justify-center`}>
+              <div className={`grid grid-cols-2 ${user.onboarding_type === "owner" ? "md:grid-cols-4" : "md:grid-cols-2"} gap-3 sm:gap-4 justify-center`}>
                 {[
                   { label: "클럽 찾기", icon: "🔍", ownerOnly: false, hideForOwner: true, route: "/clubs/search" },
-                  { label: "회비 관리(미완)", icon: "💰", ownerOnly: true, hideForOwner: false, route: "/club/manage/fees" },
-                  { label: "공지사항(미완)", icon: "💬", ownerOnly: false, hideForOwner: false, route: "/club/manage/notice"},
+                  { label: "회비 관리", icon: "💰", ownerOnly: false, hideForOwner: false, route: "/fees" },
+                  { label: "공지사항", icon: "💬", ownerOnly: false, hideForOwner: false, route: "/notifications"},
                 ]
                   .filter((item) => {
                     // "클럽 찾기" hideForOwner === true 이면 owner에게 안보이게
@@ -251,11 +251,11 @@ export default function MainPage() {
                     <div
                       key={idx}
                       onClick={() => item.route && item.route.length > 0 && router.push(item.route)}
-                      className="bg-zinc-100/50 p-4 rounded-2xl text-center hover:bg-emerald-50 transition-colors cursor-pointer group"
+                      className="bg-zinc-100/50 p-3 sm:p-4 rounded-xl sm:rounded-2xl text-center hover:bg-emerald-50 transition-colors cursor-pointer group min-h-[80px] sm:min-h-[100px] flex flex-col items-center justify-center"
                       style={!item.route || item.route.length === 0 ? { opacity: 0.6, cursor: "not-allowed" } : {}}
                     >
-                      <div className="text-2xl mb-2 group-hover:scale-110 transition-transform">{item.icon}</div>
-                      <span className="text-sm font-bold text-zinc-600 group-hover:text-emerald-600">{item.label}</span>
+                      <div className="text-xl sm:text-2xl mb-1 sm:mb-2 group-hover:scale-110 transition-transform">{item.icon}</div>
+                      <span className="text-xs sm:text-sm font-bold text-zinc-600 group-hover:text-emerald-600">{item.label}</span>
                     </div>
                   ))}
               </div>

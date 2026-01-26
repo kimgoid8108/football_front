@@ -580,3 +580,270 @@ export async function updateMatchAttendance(attendanceId: number, data: UpdateMa
 
   return response.json();
 }
+
+// 회비 관련 타입 및 함수
+export interface FeeCycle {
+  id: number;
+  club_id: number;
+  title: string;
+  message: string | null;
+  amount: number;
+  due_date: string;
+  bank_name: string;
+  bank_account: string;
+  bank_holder: string;
+  bank_memo_rule: string | null;
+  created_by: number;
+  created_at: string;
+  club?: Club;
+  created_by_user?: User;
+  fee_requests?: FeeRequest[];
+}
+
+export interface FeeRequest {
+  id: number;
+  fee_cycle_id: number;
+  club_id: number;
+  user_id: number;
+  status: 'not_paid' | 'reported_paid' | 'confirmed';
+  reported_at: string | null;
+  confirmed_at: string | null;
+  confirmed_by: number | null;
+  admin_note: string | null;
+  created_at: string;
+  fee_cycle?: FeeCycle;
+  club?: Club;
+  user?: User;
+  confirmed_by_user?: User;
+}
+
+export interface CreateFeeCycleRequest {
+  club_id: number;
+  title: string;
+  message?: string;
+  amount: number;
+  due_date: string;
+  bank_name: string;
+  bank_account: string;
+  bank_holder: string;
+  bank_memo_rule?: string;
+}
+
+export interface ConfirmFeeRequestRequest {
+  admin_note?: string;
+}
+
+export async function createFeeCycle(data: CreateFeeCycleRequest): Promise<FeeCycle> {
+  const response = await fetchWithAuth(`${API_BASE_URL}/fees/cycles`, {
+    method: 'POST',
+    body: JSON.stringify(data),
+  });
+
+  if (!response.ok) {
+    if (response.status === 401) {
+      if (typeof window !== 'undefined') {
+        localStorage.removeItem('accessToken');
+      }
+      throw new Error('인증이 만료되었습니다.');
+    }
+    const errorData = await response.json().catch(() => ({}));
+    throw new Error(errorData.message || '회비 회차 생성에 실패했습니다.');
+  }
+
+  return response.json();
+}
+
+export async function reportFeeRequest(feeRequestId: number): Promise<FeeRequest> {
+  const response = await fetchWithAuth(`${API_BASE_URL}/fees/requests/${feeRequestId}/report`, {
+    method: 'POST',
+  });
+
+  if (!response.ok) {
+    if (response.status === 401) {
+      if (typeof window !== 'undefined') {
+        localStorage.removeItem('accessToken');
+      }
+      throw new Error('인증이 만료되었습니다.');
+    }
+    const errorData = await response.json().catch(() => ({}));
+    throw new Error(errorData.message || '입금 신고에 실패했습니다.');
+  }
+
+  return response.json();
+}
+
+export async function confirmFeeRequest(
+  feeRequestId: number,
+  data?: ConfirmFeeRequestRequest,
+): Promise<FeeRequest> {
+  const response = await fetchWithAuth(`${API_BASE_URL}/fees/requests/${feeRequestId}/confirm`, {
+    method: 'POST',
+    body: JSON.stringify(data || {}),
+  });
+
+  if (!response.ok) {
+    if (response.status === 401) {
+      if (typeof window !== 'undefined') {
+        localStorage.removeItem('accessToken');
+      }
+      throw new Error('인증이 만료되었습니다.');
+    }
+    const errorData = await response.json().catch(() => ({}));
+    throw new Error(errorData.message || '입금 확인에 실패했습니다.');
+  }
+
+  return response.json();
+}
+
+export async function getFeeCycleRequests(feeCycleId: number): Promise<FeeRequest[]> {
+  const response = await fetchWithAuth(`${API_BASE_URL}/fees/cycles/${feeCycleId}/requests`);
+
+  if (!response.ok) {
+    if (response.status === 401) {
+      if (typeof window !== 'undefined') {
+        localStorage.removeItem('accessToken');
+      }
+      throw new Error('인증이 만료되었습니다.');
+    }
+    const errorData = await response.json().catch(() => ({}));
+    throw new Error(errorData.message || '회비 상태 조회에 실패했습니다.');
+  }
+
+  return response.json();
+}
+
+export async function getMyFeeRequests(): Promise<FeeRequest[]> {
+  const response = await fetchWithAuth(`${API_BASE_URL}/fees/requests/my`);
+
+  if (!response.ok) {
+    if (response.status === 401) {
+      if (typeof window !== 'undefined') {
+        localStorage.removeItem('accessToken');
+      }
+      throw new Error('인증이 만료되었습니다.');
+    }
+    const errorData = await response.json().catch(() => ({}));
+    throw new Error(errorData.message || '내 회비 조회에 실패했습니다.');
+  }
+
+  return response.json();
+}
+
+export async function getClubFeeCycles(clubId: number): Promise<FeeCycle[]> {
+  const response = await fetchWithAuth(`${API_BASE_URL}/fees/cycles/club/${clubId}`);
+
+  if (!response.ok) {
+    if (response.status === 401) {
+      if (typeof window !== 'undefined') {
+        localStorage.removeItem('accessToken');
+      }
+      throw new Error('인증이 만료되었습니다.');
+    }
+    const errorData = await response.json().catch(() => ({}));
+    throw new Error(errorData.message || '회비 회차 조회에 실패했습니다.');
+  }
+
+  return response.json();
+}
+
+// 알림 관련 타입 및 함수
+export interface Notification {
+  id: number;
+  user_id: number;
+  type: 'join_request' | 'join_approved' | 'join_rejected' | 'match_created';
+  message: string;
+  is_read: boolean;
+  created_at: string | null;
+  user?: User;
+}
+
+export async function getNotifications(userId?: number, unreadOnly?: boolean): Promise<Notification[]> {
+  let url = `${API_BASE_URL}/notifications`;
+  const params = new URLSearchParams();
+  if (userId) {
+    params.append('userId', userId.toString());
+  }
+  if (unreadOnly) {
+    params.append('unread', 'true');
+  }
+  if (params.toString()) {
+    url += `?${params.toString()}`;
+  }
+
+  const response = await fetchWithAuth(url);
+
+  if (!response.ok) {
+    if (response.status === 401) {
+      if (typeof window !== 'undefined') {
+        localStorage.removeItem('accessToken');
+      }
+      throw new Error('인증이 만료되었습니다.');
+    }
+    const errorData = await response.json().catch(() => ({}));
+    throw new Error(errorData.message || '알림 조회에 실패했습니다.');
+  }
+
+  return response.json();
+}
+
+export async function markNotificationAsRead(notificationId: number): Promise<Notification> {
+  const response = await fetchWithAuth(`${API_BASE_URL}/notifications/${notificationId}/read`, {
+    method: 'PATCH',
+  });
+
+  if (!response.ok) {
+    if (response.status === 401) {
+      if (typeof window !== 'undefined') {
+        localStorage.removeItem('accessToken');
+      }
+      throw new Error('인증이 만료되었습니다.');
+    }
+    const errorData = await response.json().catch(() => ({}));
+    throw new Error(errorData.message || '알림 읽음 처리에 실패했습니다.');
+  }
+
+  return response.json();
+}
+
+export async function markAllNotificationsAsRead(userId: number): Promise<void> {
+  const response = await fetchWithAuth(`${API_BASE_URL}/notifications/read-all/${userId}`, {
+    method: 'PATCH',
+  });
+
+  if (!response.ok) {
+    if (response.status === 401) {
+      if (typeof window !== 'undefined') {
+        localStorage.removeItem('accessToken');
+      }
+      throw new Error('인증이 만료되었습니다.');
+    }
+    const errorData = await response.json().catch(() => ({}));
+    throw new Error(errorData.message || '모든 알림 읽음 처리에 실패했습니다.');
+  }
+}
+
+export interface CreateClubNotificationRequest {
+  club_id: number;
+  title: string;
+  message: string;
+}
+
+export async function createClubNotification(data: CreateClubNotificationRequest): Promise<Notification[]> {
+  const response = await fetchWithAuth(`${API_BASE_URL}/notifications/club`, {
+    method: 'POST',
+    body: JSON.stringify(data),
+  });
+
+  if (!response.ok) {
+    if (response.status === 401) {
+      if (typeof window !== 'undefined') {
+        localStorage.removeItem('accessToken');
+      }
+      throw new Error('인증이 만료되었습니다.');
+    }
+    const errorData = await response.json().catch(() => ({}));
+    throw new Error(errorData.message || '알림 생성에 실패했습니다.');
+  }
+
+  return response.json();
+}
